@@ -38,7 +38,7 @@ resource "aws_iam_role_policy_attachment" "task-execution-policy" {
 
 resource "aws_iam_role_policy" "secrets-manager-policy" {
   name = var.secrets_manager_policy_name
-  role = var.task_execution_role_name
+  role = aws_iam_role.task-execution-role.name 
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -75,7 +75,7 @@ resource "aws_iam_role" "api-task-role" {
 
 resource "aws_iam_role_policy" "api-task-policy" {
   name = var.api_task_policy_name
-  role = var.api_task_role_name
+  role = aws_iam_role.api-task-role.name
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -112,7 +112,7 @@ resource "aws_iam_role" "worker-task-role" {
 
 resource "aws_iam_role_policy" "worker-task-policy" {
   name = var.worker_task_policy_name
-  role = var.worker_task_role_name
+  role = aws_iam_role.worker-task-role.name 
 
   policy = jsonencode({
     Version = "2012-10-17"
