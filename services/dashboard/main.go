@@ -4,7 +4,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"log"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -15,20 +17,21 @@ import (
 var db *sql.DB
 
 func main() {
-	dbURL := os.Getenv("DATABASE_URL")
-	if dbURL == "" {
-		log.Fatal("DATABASE_URL is required")
-	}
+	log.Println("Starting analytics dashboard...")
+
+	dbURL := getDatabaseURL()
 
 	var err error
 	db, err = sql.Open("postgres", dbURL)
 	if err != nil {
-		log.Fatalf("Failed to connect to database: %v", err)
+		log.Fatal("Failed to initialise database connection")
 	}
 	defer db.Close()
 
 	db.SetMaxOpenConns(10)
 	db.SetMaxIdleConns(3)
+	db.SetConnMaxLifetime(5 * time.Minute)
+
 	waitForDB()
 
 	mux := http.NewServeMux()
@@ -43,28 +46,75 @@ func main() {
 	log.Fatal(http.ListenAndServe(":"+port, mux))
 }
 
+// Construct PostgreSQL connection string
+func getDatabaseURL() string {
+
+	// Existing connection string for local development
+	if dbURL := os.Getenv("DATABASE_URL"); dbURL != "" {
+		return dbURL
+	}
+
+	// AWS ECS environment variables
+	host := os.Getenv("DB_HOST")
+	port := getEnv("DB_PORT", "5432")
+	dbName := os.Getenv("DB_NAME")
+	username := os.Getenv("DB_USERNAME")
+	password := os.Getenv("DB_PASSWORD")
+
+	if host == "" || dbName == "" || username == "" || password == "" {
+		log.Fatal("Required PostgreSQL environment variables are missing")
+	}
+
+	// Safely construct connection URL
+	dbURL := &url.URL{
+		Scheme: "postgres",
+		User:   url.UserPassword(username, password),
+		Host:   net.JoinHostPort(host, port),
+		Path:   "/" + dbName,
+	}
+
+	query := dbURL.Query()
+	query.Set("sslmode", "require")
+	query.Set("connect_timeout", "10")
+	dbURL.RawQuery = query.Encode()
+
+	return dbURL.String()
+}
+
 func handleHealth(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+
 	status := "ok"
+
 	if err := db.Ping(); err != nil {
 		status = "unhealthy"
 		w.WriteHeader(http.StatusServiceUnavailable)
 	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"status": status, "service": "dashboard"})
+
+	json.NewEncoder(w).Encode(map[string]string{
+		"status":  status,
+		"service": "dashboard",
+	})
 }
 
 func handleSummary(w http.ResponseWriter, r *http.Request) {
 	today := time.Now().UTC().Truncate(24 * time.Hour)
 
 	var totalURLs, totalClicks, clicksToday int
+
 	db.QueryRow("SELECT COUNT(*) FROM urls").Scan(&totalURLs)
-	db.QueryRow("SELECT COALESCE(SUM(clicks), 0) FROM urls").Scan(&totalClicks)
+
+	db.QueryRow(
+		"SELECT COALESCE(SUM(clicks), 0) FROM urls",
+	).Scan(&totalClicks)
+
 	db.QueryRow(
 		"SELECT COALESCE(SUM(clicks), 0) FROM click_stats_hourly WHERE hour >= $1",
 		today,
 	).Scan(&clicksToday)
 
 	w.Header().Set("Content-Type", "application/json")
+
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"total_urls":   totalURLs,
 		"total_clicks": totalClicks,
@@ -74,6 +124,7 @@ func handleSummary(w http.ResponseWriter, r *http.Request) {
 
 func handleURLStats(w http.ResponseWriter, r *http.Request) {
 	code := strings.TrimPrefix(r.URL.Path, "/url/")
+
 	if code == "" {
 		httpError(w, "provide a short code", http.StatusBadRequest)
 		return
@@ -82,9 +133,12 @@ func handleURLStats(w http.ResponseWriter, r *http.Request) {
 	var url string
 	var clicks int
 	var createdAt string
+
 	err := db.QueryRow(
-		"SELECT url, clicks, created_at FROM urls WHERE id = $1", code,
+		"SELECT url, clicks, created_at FROM urls WHERE id = $1",
+		code,
 	).Scan(&url, &clicks, &createdAt)
+
 	if err != nil {
 		httpError(w, "not found", http.StatusNotFound)
 		return
@@ -104,8 +158,10 @@ func handleURLStats(w http.ResponseWriter, r *http.Request) {
 	}
 
 	hourly := []HourlyStat{}
+
 	if err == nil {
 		defer rows.Close()
+
 		for rows.Next() {
 			var h HourlyStat
 			rows.Scan(&h.Hour, &h.Clicks)
@@ -114,6 +170,7 @@ func handleURLStats(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
+
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"short_code":   code,
 		"url":          url,
@@ -128,10 +185,12 @@ func handleRecent(w http.ResponseWriter, r *http.Request) {
 		`SELECT short_code, ip_address, user_agent, clicked_at
 		 FROM click_events ORDER BY clicked_at DESC LIMIT 50`,
 	)
+
 	if err != nil {
 		httpError(w, "query failed", http.StatusInternalServerError)
 		return
 	}
+
 	defer rows.Close()
 
 	type Click struct {
@@ -142,9 +201,17 @@ func handleRecent(w http.ResponseWriter, r *http.Request) {
 	}
 
 	clicks := []Click{}
+
 	for rows.Next() {
 		var c Click
-		rows.Scan(&c.ShortCode, &c.IP, &c.UserAgent, &c.ClickedAt)
+
+		rows.Scan(
+			&c.ShortCode,
+			&c.IP,
+			&c.UserAgent,
+			&c.ClickedAt,
+		)
+
 		clicks = append(clicks, c)
 	}
 
@@ -156,10 +223,12 @@ func handleTop(w http.ResponseWriter, r *http.Request) {
 	rows, err := db.Query(
 		"SELECT id, url, clicks FROM urls ORDER BY clicks DESC LIMIT 10",
 	)
+
 	if err != nil {
 		httpError(w, "query failed", http.StatusInternalServerError)
 		return
 	}
+
 	defer rows.Close()
 
 	type TopURL struct {
@@ -169,9 +238,16 @@ func handleTop(w http.ResponseWriter, r *http.Request) {
 	}
 
 	top := []TopURL{}
+
 	for rows.Next() {
 		var t TopURL
-		rows.Scan(&t.ShortCode, &t.URL, &t.Clicks)
+
+		rows.Scan(
+			&t.ShortCode,
+			&t.URL,
+			&t.Clicks,
+		)
+
 		top = append(top, t)
 	}
 
@@ -182,23 +258,30 @@ func handleTop(w http.ResponseWriter, r *http.Request) {
 func httpError(w http.ResponseWriter, msg string, code int) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
-	json.NewEncoder(w).Encode(map[string]string{"error": msg})
+
+	json.NewEncoder(w).Encode(map[string]string{
+		"error": msg,
+	})
 }
 
 func getEnv(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
 		return v
 	}
+
 	return fallback
 }
 
 func waitForDB() {
 	for i := 0; i < 30; i++ {
 		if err := db.Ping(); err == nil {
+			log.Println("Database connection successful")
 			return
 		}
+
 		log.Printf("Waiting for database... (%d/30)", i+1)
 		time.Sleep(time.Second)
 	}
-	log.Fatal("Database not ready after 30s")
+
+	log.Fatal("Database not ready after 30 attempts")
 }

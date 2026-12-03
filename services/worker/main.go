@@ -5,7 +5,9 @@ import (
 	"database/sql"
 	"encoding/json"
 	"log"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"syscall"
@@ -30,10 +32,7 @@ type ClickEvent struct {
 func main() {
 	log.Println("Starting analytics worker...")
 
-	dbURL := os.Getenv("DATABASE_URL")
-	if dbURL == "" {
-		log.Fatal("DATABASE_URL is required")
-	}
+	dbURL := getDatabaseURL()
 
 	var err error
 	db, err = sql.Open("postgres", dbURL)
@@ -104,6 +103,41 @@ func main() {
 	pollSQS(ctx, sqsClient, sqsQueue)
 
 	log.Println("Worker stopped")
+}
+
+// Construct PostgreSQL connection string
+func getDatabaseURL() string {
+
+	// Existing connection string for local development
+	if dbURL := os.Getenv("DATABASE_URL"); dbURL != "" {
+		return dbURL
+	}
+
+	// AWS ECS environment variables
+	host := os.Getenv("DB_HOST")
+	port := getEnv("DB_PORT", "5432")
+	dbName := os.Getenv("DB_NAME")
+	username := os.Getenv("DB_USERNAME")
+	password := os.Getenv("DB_PASSWORD")
+
+	if host == "" || dbName == "" || username == "" || password == "" {
+		log.Fatal("Required PostgreSQL environment variables are missing")
+	}
+
+	// Safely construct connection URL
+	dbURL := &url.URL{
+		Scheme: "postgres",
+		User:   url.UserPassword(username, password),
+		Host:   net.JoinHostPort(host, port),
+		Path:   "/" + dbName,
+	}
+
+	query := dbURL.Query()
+	query.Set("sslmode", "require")
+	query.Set("connect_timeout", "10")
+	dbURL.RawQuery = query.Encode()
+
+	return dbURL.String()
 }
 
 func migrate() {

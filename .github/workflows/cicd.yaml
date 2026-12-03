@@ -1,0 +1,78 @@
+name: Docker CICD Workflow
+
+on: [workflow_dispatch] 
+
+permissions:
+ id-token: write
+ contents: read
+
+env:
+  AWS_REGION: eu-west-2
+  ECR_REPOSITORY: osmanecsv2-ecr
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [api, worker, dashboard]
+        include:
+          - service: api
+            context: ./app
+
+          - service: worker
+            context: ./services/worker
+
+          - service: dashboard
+            context: ./services/dashboard
+
+    steps:
+        - name: Checkout code
+          uses: actions/checkout@v4
+
+        - name: Configure AWS credentials
+          uses: aws-actions/configure-aws-credentials@v4
+          with:
+           role-to-assume: ${{ secrets.AWS_ROLE_ARN }} 
+           aws-region: ${{ env.AWS_REGION }} 
+
+
+        - name: Login to Amazon ECR
+          id: login-ecr
+          uses: aws-actions/amazon-ecr-login@v2
+
+        - name: Set up Docker Buildx
+          uses: docker/setup-buildx-action@v3
+
+         
+        - name: Build ${{ matrix.service }} Docker image locally
+          env:
+            ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          run: |
+                docker buildx build \
+                --no-cache \
+                --platform linux/amd64 \
+                --load \
+                -t $ECR_REGISTRY/$ECR_REPOSITORY:${{ matrix.service }} \
+                ${{ matrix.context }}
+
+
+        - name: Run Trivy vulnerability scanner for ${{ matrix.service }} Docker image
+          uses: aquasecurity/trivy-action@v0.35.0
+          with:
+           image-ref: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ matrix.service }}
+           format: table
+           severity: CRITICAL
+           exit-code: 1
+           
+
+
+      
+        - name: Push Docker image to ECR
+          env:
+           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+
+          run: |
+           docker push $ECR_REGISTRY/$ECR_REPOSITORY:${{ matrix.service }}

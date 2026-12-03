@@ -7,3 +7,10 @@ __pycache__/
 *.out
 .plan
 terraform.tfstate*
+terraform/**/.terraform/
+terraform/**/*.tfstate*
+terraform/**/*.tfplan
+terraform/**/tfplan
+terraform/**/*.tfvars
+terraform/**/*.tfvars.json
+terraform/**/crash*.log
