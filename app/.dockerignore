@@ -9,3 +9,5 @@ venv/
 .env.*
 tests/
 README.md
+**/site-packages/
+**/__pycache__/
