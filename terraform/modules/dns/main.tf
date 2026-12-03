@@ -1,3 +1,14 @@
+terraform {
+  required_version = ">= 1.13.0"
+
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = ">= 6.0"
+    }
+  }
+}
+
 # ACM Certificate
 
 resource "aws_acm_certificate" "cert" {
