@@ -1,6 +1,6 @@
 # Stage 1
 
-FROM python:3.9-slim AS builder
+FROM python:3.12-slim-trixie AS builder
 
 WORKDIR /app
 
@@ -15,9 +15,13 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Stage 2
 
-FROM python:3.9-slim AS runtime
+FROM python:3.12-slim-trixie AS runtime
 
 WORKDIR /app
+
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /opt/venv /opt/venv
 
