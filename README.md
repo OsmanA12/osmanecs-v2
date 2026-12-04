@@ -30,7 +30,7 @@ This project explores how to engineer a secure, scalable and maintainable cloud 
 
 ## Application demonstration
 
-**https://github.com/user-attachments/assets/86385e05-7794-4bb6-ace0-d55fe9ed0a6f**
+https://github.com/user-attachments/assets/86385e05-7794-4bb6-ace0-d55fe9ed0a6f
 
 The demonstration should show creating a short URL, following the redirect, generating multiple visits and viewing the resulting analytics.
 
