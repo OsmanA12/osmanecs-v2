@@ -44,7 +44,8 @@ https://github.com/user-attachments/assets/86385e05-7794-4bb6-ace0-d55fe9ed0a6f
 
 ## Architecture
 
-**<img width="788" height="887" alt="image" src="https://github.com/user-attachments/assets/3800a15e-a635-484a-8771-4953d4d10298" />**
+[Blank diagram (3).pdf](https://github.com/user-attachments/files/35894010/Blank.diagram.3.pdf)
+
 
 ### Application request flow
 
@@ -109,26 +110,6 @@ All three services run in a single ECS cluster, with separate task definitions a
 | Worker | Go | 8090 (health server, where enabled) | SQS consumption and analytics processing |
 | Dashboard | Go | 8081 | Analytics queries and reporting |
 
-### API endpoints
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/shorten` | Create a shortened URL |
-| GET | `/r/{id}` | Redirect to the original URL |
-| GET | `/stats/{id}` | Retrieve URL statistics |
-| GET | `/healthz` | Application health check |
-
-### Dashboard endpoints
-
-| Endpoint | Purpose |
-|---|---|
-| `/summary` | Aggregate analytics |
-| `/url/{id}` | Analytics for an individual URL |
-| `/recent` | Recent activity |
-| `/top` | Popular URLs |
-| `/healthz` | Service health check |
-
-These are service-level routes. Public paths depend on the ALB listener configuration.
 
 ### Asynchronous processing and reliability
 
@@ -271,8 +252,6 @@ Blue/green deployments maintain separate application revisions and target groups
 
 The worker has no public load balancer requirement and processes messages from SQS independently.
 
-**[Insert blue/green deployment diagram and ECS deployment screenshots here]**
-
 The current image publication approach uses service-specific tags (`api`, `worker`, `dashboard`). Publishing a new image under an existing tag does not automatically trigger a new ECS deployment; a new task definition revision or explicit redeployment is required.
 
 ## Monitoring and observability
@@ -281,9 +260,13 @@ CloudWatch provides centralised container logs and infrastructure metrics. ALB h
 
 Useful signals include ECS running task counts, CPU and memory utilisation, ALB unhealthy targets and HTTP 5xx responses, SQS queue depth and message age, and database health.
 
-**[Insert CloudWatch logs, alarms and ECS task health screenshots here]**
+<img width="958" height="500" alt="image" src="https://github.com/user-attachments/assets/cedee04b-6a3a-4eed-9cd8-18f48098b667" />
 
-## Engineering challenges and solutions
+<img width="958" height="474" alt="image" src="https://github.com/user-attachments/assets/80f9934d-9221-43d9-ab9c-83df76c1933c" />
+
+<img width="973" height="568" alt="image" src="https://github.com/user-attachments/assets/188418aa-deed-4c63-9c68-b7cabded6b7a" />
+
+## Challenges and solutions
 
 ### 1. ECS tasks could not pull images from ECR
 
@@ -421,12 +404,7 @@ Review the plan before applying. AWS infrastructure can incur charges.
 
 Use the dedicated GitHub Actions destroy workflow and enter the required confirmation value (`destroy`). Review any deletion protection, final snapshot requirements and retained resources before proceeding. Never delete the state file as a substitute for destroying infrastructure.
 
-## Cost management
 
-Fargate removes the need to manage EC2 worker instances. The NAT-free design avoids NAT gateway charges but introduces interface endpoint costs. RDS, Redis, the ALB, WAF, Fargate tasks and logging can also incur charges while deployed. The destroy workflow supports tearing down the application stack when it is not required. No measured cost savings are claimed without billing evidence.
-
-
-## Author and acknowledgements
 
 **Osman Albakri — DevOps / Cloud Engineering**
 
