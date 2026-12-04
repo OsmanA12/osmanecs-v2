@@ -32,18 +32,17 @@ This project explores how to engineer a secure, scalable and maintainable cloud 
 
 https://github.com/user-attachments/assets/86385e05-7794-4bb6-ace0-d55fe9ed0a6f
 
-The demonstration should show creating a short URL, following the redirect, generating multiple visits and viewing the resulting analytics.
 
 ## Project objectives
 
-- Deploy three independently managed containerised services on ECS Fargate.
-- Decouple request handling from analytics processing using Amazon SQS.
-- Run application workloads in private subnets without public IP addresses or a NAT gateway.
-- Provision reproducible infrastructure using modular Terraform and remote state.
-- Authenticate GitHub Actions to AWS using OIDC rather than long-lived access keys.
-- Prevent images with detected critical vulnerabilities from being published to ECR.
-- Implement ECS blue/green deployments for externally facing services.
-- Establish logging, monitoring and controlled infrastructure destruction.
+- Deploy three independently managed containerised services on ECS Fargate
+- Decouple request handling from analytics processing using Amazon SQS
+- Run application workloads in private subnets without public IP addresses or a NAT gateway
+- Provision reproducible infrastructure using modular Terraform and remote state
+- Authenticate GitHub Actions to AWS using OIDC rather than long-lived access keys
+- Prevent images with detected critical vulnerabilities from being published to ECR
+- Implement ECS blue/green deployments for externally facing services
+- Establish logging, monitoring and controlled infrastructure destruction
 
 ## Architecture
 
@@ -51,13 +50,13 @@ The demonstration should show creating a short URL, following the redirect, gene
 
 ### Application request flow
 
-1. A user accesses the application through its Route 53 domain.
-2. HTTPS traffic reaches the Application Load Balancer, with TLS provided by ACM and web traffic protection provided by AWS WAF.
-3. The ALB routes requests to the relevant API or dashboard target group.
-4. The API creates shortened URLs and retrieves the original destination when a short link is accessed.
-5. Click events are published to Amazon SQS for asynchronous processing.
-6. The Go worker consumes events, processes analytics and persists results in PostgreSQL.
-7. The dashboard service queries analytics data and exposes reporting endpoints.
+1. A user accesses the application through Route 53 domain
+2. HTTPS traffic reaches the Application Load Balancer with TLS provided by ACM and web traffic protection provided by AWS WAF
+3. The ALB routes requests to the relevant API or dashboard target group
+4. The API creates shortened URLs and retrieves the original destination when a short link is accessed
+5. Click events are published to Amazon SQS for asynchronous processing
+6. The Go worker consumes events, processes analytics and persists results in PostgreSQL
+7. The dashboard service queries analytics data and exposes reporting endpoints
 
 Redis provides a caching layer in the architecture. The worker does not require a public listener or direct user access.
 
@@ -78,8 +77,6 @@ flowchart TD
     WORKER --> DB
     DASH --> DB
 ```
-
-The logical diagram is intentionally simplified; the final architecture image should show subnet boundaries, availability zones, security groups, VPC endpoints and blue/green target groups.
 
 ## Technology stack
 
@@ -133,7 +130,7 @@ All three services run in a single ECS cluster, with separate task definitions a
 | `/top` | Popular URLs |
 | `/healthz` | Service health check |
 
-These are service-level routes; public paths depend on the ALB listener configuration.
+These are service-level routes. Public paths depend on the ALB listener configuration.
 
 ### Asynchronous processing and reliability
 
@@ -145,10 +142,10 @@ SQS decouples the redirect request from analytics processing, so the API does no
 
 The infrastructure is deployed in `eu-west-2`, using a VPC with CIDR `10.0.0.0/16`.
 
-- Public subnets host the internet-facing ALB and route internet traffic through an internet gateway.
-- Private subnets host ECS tasks, RDS, Redis and interface endpoints.
-- ECS tasks do not require public IP addresses.
-- Security groups restrict communication between the ALB, application services, database, cache and endpoints.
+- Public subnets host the internet-facing ALB and route internet traffic through an internet gateway
+- Private subnets host ECS tasks, RDS, Redis and interface endpoints
+- ECS tasks do not require public IP addresses
+- Security groups restrict communication between the ALB, application services, database, cache and endpoints
 
 ### NAT-free AWS connectivity
 
@@ -167,16 +164,16 @@ Private DNS and endpoint security groups enable access to the relevant AWS APIs.
 
 ### Security controls
 
-- HTTPS ingress with ACM certificates and HTTP-to-HTTPS redirection.
-- AWS WAF associated with the ALB.
-- Private application and data workloads.
-- Separate ECS execution, application task and deployment IAM roles.
-- Secrets Manager for database credentials rather than embedding credentials in task definitions.
-- GitHub OIDC authentication with a repository- and branch-scoped trust policy.
-- Critical vulnerability scanning before publishing container images.
-- Remote Terraform state excluded from source control.
+- HTTPS ingress with ACM certificates and HTTP-to-HTTPS redirection
+- AWS WAF associated with the ALB
+- Private application and data workloads
+- Separate ECS execution, application task and deployment IAM roles
+- Secrets Manager for database credentials rather than embedding credentials in task definitions
+- GitHub OIDC authentication with a repository- and branch-scoped trust policy
+- Critical vulnerability scanning before publishing container images
+- Remote Terraform state excluded from source control
 
-The deployment role currently uses broad development permissions across the required AWS services. Further least-privilege hardening is an identified improvement; the application task roles are separately scoped to their responsibilities.
+The deployment role currently uses broad development permissions across the required AWS services.
 
 ## Infrastructure as Code
 
@@ -280,7 +277,7 @@ The worker has no public load balancer requirement and processes messages from S
 
 **[Insert blue/green deployment diagram and ECS deployment screenshots here]**
 
-The current image publication approach uses service-specific tags (`api`, `worker`, `dashboard`). Publishing a new image under an existing tag does not automatically trigger a new ECS deployment; a new task definition revision or explicit redeployment is required. Immutable versioned image references are a planned improvement.
+The current image publication approach uses service-specific tags (`api`, `worker`, `dashboard`). Publishing a new image under an existing tag does not automatically trigger a new ECS deployment; a new task definition revision or explicit redeployment is required.
 
 ## Monitoring and observability
 
@@ -368,7 +365,7 @@ role = aws_iam_role.api-task-role.name
 
 **Lesson:** Infrastructure repositories should contain declarative configuration and dependency locks, not downloaded binaries or sensitive state.
 
-### 8. Recursive TFLint checks reported 25 warnings
+### 8. Recursive TFLint checks reported warnings
 
 **Problem:** TFLint reported missing Terraform and AWS provider version declarations across child modules and the root module.
 
@@ -378,13 +375,6 @@ role = aws_iam_role.api-task-role.name
 
 **Lesson:** Explicit module requirements improve compatibility, maintainability and reuse.
 
-### 9. Recovering from a partially failed Terraform apply
-
-**Problem:** Some infrastructure resources were provisioned before later operations failed.
-
-**Recovery approach:** Retain remote state, correct the configuration or permissions, generate a fresh plan and apply the remaining changes. Investigate any resources created outside state before importing them if necessary.
-
-**Lesson:** Terraform's declarative reconciliation makes partial failures recoverable without unnecessarily destroying working infrastructure.
 
 ## Getting started
 
@@ -435,60 +425,13 @@ Review the plan before applying. AWS infrastructure can incur charges.
 
 Use the dedicated GitHub Actions destroy workflow and enter the required confirmation value (`destroy`). Review any deletion protection, final snapshot requirements and retained resources before proceeding. Never delete the state file as a substitute for destroying infrastructure.
 
-## Testing and evidence
-
-The following evidence documents the actual deployment and demonstrates the engineering controls. Replace each placeholder with a screenshot or recording from the completed project.
-
-| Evidence | What it demonstrates |
-|---|---|
-| Application demo video | URL creation, redirect and analytics flow |
-| Architecture diagram | Network boundaries and service relationships |
-| ECS cluster and running tasks | Independent containerised services |
-| ALB target group health | Healthy application routing |
-| Blue/green deployment | Revision and traffic management |
-| ECR repositories/images | Successful container publication |
-| GitHub Actions runs | Build, security scanning and infrastructure automation |
-| Trivy failure and clean rescan | Security gate and verified remediation |
-| CloudWatch logs and alarms | Observability and troubleshooting |
-| SQS queue and worker logs | Asynchronous event processing |
-| Terraform plan/apply | Reproducible infrastructure provisioning |
-| Destroy workflow | Controlled infrastructure teardown |
-
-<!-- Add images using: ![Descriptive alt text](docs/images/your-image.png) -->
-
-### Functional validation checklist
-
-- [ ] Create a short URL and confirm it redirects correctly.
-- [ ] Generate multiple visits and verify analytics are updated.
-- [ ] Confirm invalid URL identifiers are handled appropriately.
-- [ ] Verify ECS tasks and ALB targets are healthy.
-- [ ] Verify private tasks can retrieve images, secrets and publish logs.
-- [ ] Confirm the container scan passes without critical findings.
-- [ ] Demonstrate a blue/green deployment and verify rollback behaviour.
-- [ ] Verify the destroy workflow removes the intended resources.
-
 ## Cost management
 
 Fargate removes the need to manage EC2 worker instances. The NAT-free design avoids NAT gateway charges but introduces interface endpoint costs. RDS, Redis, the ALB, WAF, Fargate tasks and logging can also incur charges while deployed. The destroy workflow supports tearing down the application stack when it is not required. No measured cost savings are claimed without billing evidence.
 
-## Future improvements
-
-- Introduce immutable image tags or image digests tied to Git commit SHAs.
-- Automate application redeployment following successful image publication.
-- Separate build and Terraform deployment identities and tighten IAM permissions.
-- Add protected deployment environments and explicit plan approval.
-- Enable and verify S3 state locking, encryption and versioning where not already configured.
-- Add automated integration, load and failure-recovery tests.
-- Expand dashboards, alerting and service-level indicators.
-- Evaluate autoscaling based on application traffic and SQS backlog.
-- Add automated dependency updates and software bill of materials generation.
 
 ## Author and acknowledgements
 
 **Osman Albakri — DevOps / Cloud Engineering**
 
-[GitHub](https://github.com/OsmanA12) · [LinkedIn — insert profile URL](https://www.linkedin.com/)
-
-The URL shortener application originated from a CoderCo learning project. My contribution focuses on containerisation, AWS infrastructure design, Terraform implementation, CI/CD, security controls and deployment troubleshooting.
-
-<!-- Replace the LinkedIn placeholder with your exact profile URL. Confirm upstream attribution and licence requirements before publishing. -->
+[GitHub](https://github.com/OsmanA12) · [LinkedIn](https://www.linkedin.com/in/osman-albakri-a8a57a292/)
