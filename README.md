@@ -24,9 +24,7 @@ This project explores how to engineer a secure, scalable and maintainable cloud 
 - [Monitoring and observability](#monitoring-and-observability)
 - [Engineering challenges and solutions](#engineering-challenges-and-solutions)
 - [Getting started](#getting-started)
-- [Testing and evidence](#testing-and-evidence)
 - [Cost management](#cost-management)
-- [Future improvements](#future-improvements)
 
 ## Application demonstration
 
