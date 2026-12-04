@@ -1,15 +1,14 @@
 
 # AWS ECS V2 — URL Shortener & Analytics Platform
 
+<img width="1440" height="900" alt="image" src="https://github.com/user-attachments/assets/1e8fbe7b-2bc8-4f61-b7a1-b05dbc76d44d" />
+
+
 ![AWS](https://img.shields.io/badge/AWS-Cloud-FF9900?logo=amazonwebservices&logoColor=white) ![Terraform](https://img.shields.io/badge/Terraform-IaC-844FBA?logo=terraform) ![Docker](https://img.shields.io/badge/Docker-Containers-2496ED?logo=docker&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?logo=githubactions&logoColor=white) ![Python](https://img.shields.io/badge/Python-FastAPI-3776AB?logo=python&logoColor=white) ![Go](https://img.shields.io/badge/Go-Microservices-00ADD8?logo=go&logoColor=white)
 
-A production-style, containerised URL shortening and analytics platform built on AWS ECS Fargate, with infrastructure provisioned through Terraform and automated delivery through GitHub Actions.
+A production-style containerised URL shortening and analytics platform built on AWS ECS Fargate with infrastructure provisioned through Terraform and automated delivery through GitHub Actions.
 
-The project explores how to engineer a secure, scalable and maintainable cloud application rather than simply deploy a container. It brings together microservices, asynchronous event processing, private networking, deployment strategies, automated security scanning and infrastructure lifecycle management.
-
-**Author:** Osman Albakri  
-**Repository:** [GitHub](https://github.com/OsmanA12/osmanecs-v2)  
-**Application:** [www.osmanurlshortnerapp.com](https://www.osmanurlshortnerapp.com) (availability depends on whether the infrastructure is deployed)
+This project explores how to engineer a secure, scalable and maintainable cloud application. It brings together microservices, asynchronous event processing, private networking, deployment strategies, automated security scanning and infrastructure lifecycle management.
 
 ## Table of contents
 
@@ -31,9 +30,7 @@ The project explores how to engineer a secure, scalable and maintainable cloud a
 
 ## Application demonstration
 
-<!-- Upload your MP4 to GitHub and paste its generated attachment URL here. Alternatively, link a thumbnail to your hosted video. -->
-
-**[Insert application demonstration video here]**
+**https://github.com/user-attachments/assets/86385e05-7794-4bb6-ace0-d55fe9ed0a6f**
 
 The demonstration should show creating a short URL, following the redirect, generating multiple visits and viewing the resulting analytics.
 
