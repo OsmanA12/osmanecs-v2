@@ -44,7 +44,8 @@ https://github.com/user-attachments/assets/86385e05-7794-4bb6-ace0-d55fe9ed0a6f
 
 ## Architecture
 
-[Blank diagram (3).pdf](https://github.com/user-attachments/files/35894132/Blank.diagram.3.pdf)
+<img width="3331" height="3921" alt="Blank diagram" src="https://github.com/user-attachments/assets/8104a798-417e-4200-91dc-d682d5aec9ac" />
+
 
 
 
