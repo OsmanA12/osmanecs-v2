@@ -210,8 +210,6 @@ Terraform provisions and manages the AWS infrastructure through reusable child m
 └── README.md
 ```
 
-*Simplified repository layout.*
-
 ### Remote state and dependencies
 
 Terraform state is stored in S3, allowing the local environment and GitHub Actions to operate against the same infrastructure state. The provider lock file is committed to preserve provider selection; state files, downloaded providers and sensitive variable files are excluded from Git.
