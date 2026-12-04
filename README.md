@@ -44,9 +44,7 @@ https://github.com/user-attachments/assets/86385e05-7794-4bb6-ace0-d55fe9ed0a6f
 
 ## Architecture
 
-<img width="3331" height="3921" alt="Blank diagram" src="https://github.com/user-attachments/assets/8104a798-417e-4200-91dc-d682d5aec9ac" />
-
-
+<img width="3331" height="3921" alt="Blank diagram (1)" src="https://github.com/user-attachments/assets/d9d67b0d-d706-4e0a-b956-5a226e9420dd" />
 
 
 
