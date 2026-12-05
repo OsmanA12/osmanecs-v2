@@ -6,7 +6,7 @@
 
 ![AWS](https://img.shields.io/badge/AWS-Cloud-FF9900?logo=amazonwebservices&logoColor=white) ![Terraform](https://img.shields.io/badge/Terraform-IaC-844FBA?logo=terraform) ![Docker](https://img.shields.io/badge/Docker-Containers-2496ED?logo=docker&logoColor=white) ![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-CI%2FCD-2088FF?logo=githubactions&logoColor=white) ![Python](https://img.shields.io/badge/Python-FastAPI-3776AB?logo=python&logoColor=white) ![Go](https://img.shields.io/badge/Go-Microservices-00ADD8?logo=go&logoColor=white)
 
-A production-style containerised URL shortening and analytics platform built on AWS ECS Fargate with infrastructure provisioned through Terraform and automated delivery through GitHub Actions.
+A production style containerised URL shortening and analytics platform built on AWS ECS Fargate with infrastructure provisioned through Terraform and automated delivery through GitHub Actions.
 
 This project explores how to engineer a secure, scalable and maintainable cloud application. It brings together microservices, asynchronous event processing, private networking, deployment strategies, automated security scanning and infrastructure lifecycle management.
 
@@ -22,9 +22,8 @@ This project explores how to engineer a secure, scalable and maintainable cloud 
 - [CI/CD and DevSecOps](#cicd-and-devsecops)
 - [Deployment strategy](#deployment-strategy)
 - [Monitoring and observability](#monitoring-and-observability)
-- [Engineering challenges and solutions](#engineering-challenges-and-solutions)
+- [Challenges and solutions](#challenges-and-solutions)
 - [Getting started](#getting-started)
-- [Cost management](#cost-management)
 
 ## Application demonstration
 
@@ -310,25 +309,7 @@ Useful signals include ECS running task counts, CPU and memory utilisation, ALB 
 
 **Lesson:** Authentication and authorisation are separate concerns. A deployment identity must have permissions for the complete resource lifecycle, including reads and destruction.
 
-### 5. IAM policies were created before their roles
-
-**Problem:** Terraform returned `404 NoSuchEntity` when creating inline API and worker policies.
-
-**Root cause:** Policy resources referenced role-name variables rather than the IAM role resources, so Terraform could not infer the dependency.
-
-**Solution:** Replaced the variable references with direct resource references, including the execution role's Secrets Manager policy.
-
-```hcl
-# Before
-role = var.api_task_role_name
-
-# After
-role = aws_iam_role.api-task-role.name
-```
-
-**Lesson:** Resource references establish implicit dependencies and enable correct creation and destruction ordering without unnecessary explicit `depends_on` declarations.
-
-### 6. Critical vulnerabilities blocked the container pipeline
+### 5. Critical vulnerabilities blocked the container pipeline
 
 **Problem:** Trivy detected critical findings in AnyIO and Debian packages, including OpenSSL and Perl. The pipeline stopped before publishing the affected image.
 
@@ -336,17 +317,7 @@ role = aws_iam_role.api-task-role.name
 
 **Lesson:** Container security involves both application dependencies and operating system packages. Rebuilding an image is not enough unless the patched versions are actually present in the scanned image.
 
-### 7. Terraform provider binaries exceeded GitHub's file size limit
-
-**Problem:** A downloaded AWS provider binary of approximately 800 MB was included in Git history, causing the push to fail.
-
-**Root cause:** Terraform's generated `.terraform/` directory had been tracked in source control.
-
-**Solution approach:** Exclude generated provider directories, state and plan files with `.gitignore`, remove the large binary from unpushed Git history and retain `.terraform.lock.hcl`.
-
-**Lesson:** Infrastructure repositories should contain declarative configuration and dependency locks, not downloaded binaries or sensitive state.
-
-### 8. Recursive TFLint checks reported warnings
+### 6. Recursive TFLint checks reported warnings
 
 **Problem:** TFLint reported missing Terraform and AWS provider version declarations across child modules and the root module.
 
