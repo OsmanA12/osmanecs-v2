@@ -1,5 +1,5 @@
 
-# AWS ECS V2 — URL Shortener & Analytics Platform
+# AWS ECS V2 - URL Shortener & Analytics Platform
 
 <img width="1440" height="900" alt="image" src="https://github.com/user-attachments/assets/1e8fbe7b-2bc8-4f61-b7a1-b05dbc76d44d" />
 
