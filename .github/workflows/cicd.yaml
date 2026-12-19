@@ -64,7 +64,7 @@ jobs:
                 --no-cache \
                 --platform linux/amd64 \
                 --load \
-                -t $ECR_REGISTRY/$ECR_REPOSITORY:${{ matrix.service }}-${{ github.sha }}\
+                -t $ECR_REGISTRY/$ECR_REPOSITORY:${{ matrix.service }}-${{ github.sha }} \
                 ${{ matrix.context }}
 
 
