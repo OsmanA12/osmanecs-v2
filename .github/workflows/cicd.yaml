@@ -8,8 +8,9 @@ on:
       - 'app/**'
       - 'services/worker/**'
       - 'services/dashboard/**'
-      - '.github/workflows/docker.yml'
+      - '.github/workflows/cicd.yaml'
 
+  workflow_dispatch:   
 permissions:
  id-token: write
  contents: read
