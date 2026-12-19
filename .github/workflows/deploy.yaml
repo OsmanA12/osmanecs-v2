@@ -1,0 +1,85 @@
+name: ECS Deployment Workflow
+
+on:
+  workflow_run:
+    workflows: ["Docker CICD Workflow"]
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: eu-west-2
+  ECR_REPOSITORY: osmanecsv2-ecr
+  ECS_CLUSTER: osmanecsv2-cluster
+
+jobs:
+  deploy:
+    if: github.event.workflow_run.conclusion == 'success'
+
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [api, worker, dashboard]
+        include:
+          - service: api
+            ecs_service: api-service
+            container: api-tdf
+
+          - service: worker
+            ecs_service: worker-service
+            container: worker-tdf
+
+          - service: dashboard
+            ecs_service: dashboard-service
+            container: dashboard-tdf
+
+    concurrency:
+      group: ecs-deploy-${{ matrix.service }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Retrieve Current Task Definition
+        run: |
+          TASK_DEFINITION=$(aws ecs describe-services \
+            --cluster $ECS_CLUSTER \
+            --services ${{ matrix.ecs_service }} \
+            --query 'services[0].taskDefinition' \
+            --output text)
+
+          aws ecs describe-task-definition \
+            --task-definition "$TASK_DEFINITION" \
+            --query taskDefinition \
+            > task-definition.json
+
+      - name: Update Task Definition Image
+        id: render-task
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: ${{ matrix.container }}
+          image: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ matrix.service }}-${{ github.event.workflow_run.head_sha }}
+
+      - name: Deploy New Task Definition
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render-task.outputs.task-definition }}
+          service: ${{ matrix.ecs_service }}
+          cluster: ${{ env.ECS_CLUSTER }}
+          wait-for-service-stability: true
