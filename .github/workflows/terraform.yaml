@@ -1,11 +1,22 @@
 name: Terraform CI/CD
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'terraform/**'
+      - '.github/workflows/terraform.yaml'
+
   workflow_dispatch:
 
 permissions:
   id-token: write
   contents: read
+
+concurrency:
+  group: terraform-infrastructure
+  cancel-in-progress: false
 
 env:
   AWS_REGION: eu-west-2
@@ -65,4 +76,5 @@ jobs:
         run: terraform plan -out=tfplan
 
       - name: Terraform Apply
+        if: github.ref == 'refs/heads/main'
         run: terraform apply tfplan

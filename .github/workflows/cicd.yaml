@@ -1,6 +1,14 @@
 name: Docker CICD Workflow
 
-on: [workflow_dispatch] 
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'app/**'
+      - 'services/worker/**'
+      - 'services/dashboard/**'
+      - '.github/workflows/docker.yml'
 
 permissions:
  id-token: write
@@ -56,14 +64,14 @@ jobs:
                 --no-cache \
                 --platform linux/amd64 \
                 --load \
-                -t $ECR_REGISTRY/$ECR_REPOSITORY:${{ matrix.service }} \
+                -t $ECR_REGISTRY/$ECR_REPOSITORY:${{ matrix.service }}-${{ github.sha }}\
                 ${{ matrix.context }}
 
 
         - name: Run Trivy vulnerability scanner for ${{ matrix.service }} Docker image
           uses: aquasecurity/trivy-action@v0.35.0
           with:
-           image-ref: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ matrix.service }}
+           image-ref: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ matrix.service }}-${{ github.sha }}
            format: table
            severity: CRITICAL
            exit-code: 1
@@ -76,4 +84,4 @@ jobs:
            ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
 
           run: |
-           docker push $ECR_REGISTRY/$ECR_REPOSITORY:${{ matrix.service }}
+           docker push $ECR_REGISTRY/$ECR_REPOSITORY:${{ matrix.service }}-${{ github.sha }}
