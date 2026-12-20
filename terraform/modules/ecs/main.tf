@@ -103,11 +103,6 @@ resource "aws_ecs_task_definition" "api-tdf" {
       }
     }
   ])
-  lifecycle {
-    ignore_changes = [
-      task_definition
-    ]
-  }
 
 }
 
@@ -229,11 +224,6 @@ resource "aws_ecs_task_definition" "worker-tdf" {
       }
     }
   ])
-  lifecycle {
-    ignore_changes = [
-      task_definition
-    ]
-  }
 }
 
 # Worker Service
