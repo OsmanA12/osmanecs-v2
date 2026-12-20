@@ -155,7 +155,7 @@ resource "aws_ecs_service" "osmanecs-service" {
     rollback    = true
   }
 
-   lifecycle {
+  lifecycle {
     ignore_changes = [task_definition]
   }
 }
@@ -242,7 +242,7 @@ resource "aws_ecs_service" "worker" {
     assign_public_ip = var.assign_public_ip
   }
 
-   lifecycle {
+  lifecycle {
     ignore_changes = [task_definition]
   }
 }
@@ -364,7 +364,7 @@ resource "aws_ecs_service" "dashboard" {
       role_arn                   = var.ecs_deployment_role_arn
     }
   }
-   lifecycle {
+  lifecycle {
     ignore_changes = [task_definition]
   }
 }
