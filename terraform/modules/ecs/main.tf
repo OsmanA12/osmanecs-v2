@@ -159,6 +159,10 @@ resource "aws_ecs_service" "osmanecs-service" {
     enable      = true
     rollback    = true
   }
+
+   lifecycle {
+    ignore_changes = [task_definition]
+  }
 }
 
 # Worker Task Definition
@@ -247,6 +251,10 @@ resource "aws_ecs_service" "worker" {
     security_groups  = var.security_group_ids
     assign_public_ip = var.assign_public_ip
   }
+
+   lifecycle {
+    ignore_changes = [task_definition]
+  }
 }
 
 # Dashboard Task Definition
@@ -316,11 +324,6 @@ resource "aws_ecs_task_definition" "dashboard-tdf" {
       }
     }
   ])
-  lifecycle {
-    ignore_changes = [
-      task_definition
-    ]
-  }
 }
 
 # Dashboard Service
@@ -370,6 +373,9 @@ resource "aws_ecs_service" "dashboard" {
       production_listener_rule   = var.dashboard_listener_rule_arn
       role_arn                   = var.ecs_deployment_role_arn
     }
+  }
+   lifecycle {
+    ignore_changes = [task_definition]
   }
 }
 
